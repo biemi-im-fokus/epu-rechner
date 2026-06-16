@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<!--
+  Tool:   EPU Honorar- & Steuer-Rechner
+  Zweck:  Steuer/SVS/USt, Stundensatz & Job-Kalkulation für EPU (AT) – schlank, zum Weitergeben
+  Daten:  localStorage (key: epu-rechner-v1), keine externen Verbindungen, keine Personendaten
+  Status: live
+  Stand:  2026-06
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<!-- Cyber-/Datenschutz-Härtung: keine externen Ressourcen, kein Netzwerkverkehr, keine Formular-Posts -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<title>EPU Honorar- & Steuer-Rechner (AT 2026)</title>
+<style>
+  :root{
+    --paper:#f4f2ec; --card:#fffefb; --ink:#1c1b18; --muted:#736d62; --soft:#9a9488;
+    --line:#e7e2d7; --line-2:#efeae0;
+    --accent:#1f5d4c; --accent-ink:#16463a; --accent-soft:#e6efe9;
+    --gold:#b08524; --gold-soft:#f3ebd8;
+    --good:#1f6b4f; --good-soft:#e4f0e8;
+    --warn:#9c5a25; --warn-soft:#f6ecdd;
+    --cost:#a6553c;
+    --c-kosten:#cdbb9b; --c-svs:#c98f43; --c-est:#b0573f; --c-netto:#1f5d4c;
+    --r:16px; --r-s:10px;
+    --serif:ui-serif,"New York","Iowan Old Style",Georgia,"Times New Roman",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --sh-1:0 1px 2px rgba(28,27,24,.05); --sh-2:0 14px 40px rgba(28,27,24,.09);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{ font-family:var(--sans); background:var(--paper); color:var(--ink); line-height:1.5;
+    -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; accent-color:var(--accent); }
+  .wrap{max-width:1000px; margin:0 auto; padding:22px 18px 64px}
+  h1,h2,h3{margin:0; font-weight:600; letter-spacing:-.01em}
+  a{color:var(--accent-ink)}
+  .num{font-variant-numeric:tabular-nums}
+  .serif{font-family:var(--serif)}
+  .eyebrow{font-size:10.5px; text-transform:uppercase; letter-spacing:.14em; color:var(--soft); font-weight:700; margin-bottom:7px; display:flex; align-items:center; gap:7px}
+  .eyebrow::before{content:""; width:14px; height:1.5px; background:var(--gold); display:inline-block}
+  .eyebrow.light{color:rgba(243,239,230,.7)} .eyebrow.light::before{background:var(--gold)}
+
+  /* Header */
+  header.top{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px; flex-wrap:wrap}
+  .brand{display:flex; align-items:center; gap:13px}
+  .logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(150deg,var(--accent),#2c7d66);
+    color:#f3efe6; display:grid; place-items:center; font-family:var(--serif); font-size:23px; box-shadow:var(--sh-1)}
+  .brand h1{font-size:19px; font-family:var(--serif); font-weight:600}
+  .brand .sub{font-size:12px; color:var(--muted)}
+  .actions{display:flex; gap:8px; position:relative}
+
+  button{font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--card); color:var(--ink);
+    padding:9px 14px; border-radius:var(--r-s); transition:.15s; font-weight:550}
+  button:hover{border-color:#d8d1c2; background:#fbf9f4}
+  button.primary{background:var(--accent); border-color:var(--accent); color:#f3efe6}
+  button.primary:hover{background:var(--accent-ink)}
+  button.gold{background:var(--gold-soft); border-color:#e7d6ac; color:#7c5e16}
+  button.gold:hover{background:#efe2c4}
+  button.ghost{background:transparent; border-color:transparent; color:var(--muted); padding:6px 8px}
+  button.ghost:hover{background:#ece7dc; color:var(--ink)}
+  button.sm{padding:6px 11px; font-size:13px; border-radius:9px}
+  .actions .hbtn{display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:600; padding:7px 14px; color:#4a463e; border:1px solid var(--line); background:var(--card); border-radius:99px; box-shadow:var(--sh-1)}
+  .actions .hbtn:hover{background:#fbfaf6; border-color:#d8d1c2; color:var(--ink)}
+  .actions .hbtn .caret{color:var(--soft); font-size:9px; margin-left:-1px}
+  .actions .hbtn .gear{color:var(--accent); font-size:14px}
+  .menu{position:absolute; right:0; top:46px; background:var(--card); border:1px solid var(--line); border-radius:14px;
+    box-shadow:var(--sh-2); padding:7px; min-width:228px; z-index:30; display:none}
+  .menu.show{display:block}
+  .menu button{display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:none; background:none; padding:9px 11px; border-radius:9px; font-size:13.5px; font-weight:500; color:#3a362e}
+  .menu button:hover{background:var(--accent-soft); color:var(--accent-ink)}
+  .menu button .mi{width:17px; text-align:center; color:var(--soft); font-size:14px}
+  .menu button.danger:hover{background:var(--warn-soft); color:var(--warn)}
+  .menu button.danger:hover .mi{color:var(--warn)}
+  .menu-sep{height:1px; background:var(--line); margin:5px 9px}
+
+  /* Tabs */
+  nav.tabs{display:flex; gap:4px; background:#eae5da; padding:5px; border-radius:13px; margin-bottom:20px; overflow-x:auto}
+  nav.tabs button{border:none; background:none; color:var(--muted); padding:9px 16px; border-radius:9px; white-space:nowrap; font-weight:600}
+  nav.tabs button.active{background:var(--card); color:var(--ink); box-shadow:var(--sh-1)}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:20px 22px; box-shadow:var(--sh-1); margin-bottom:16px}
+  .card h2{font-size:16px; font-family:var(--serif)}
+  .card .hint{font-size:12.5px; color:var(--muted); margin:5px 0 16px}
+  .cols{display:grid; grid-template-columns:1.1fr .9fr; gap:16px; align-items:start}
+  .agrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(178px,1fr)); gap:8px 22px}
+  @media(max-width:700px){ .cols{grid-template-columns:1fr} }
+
+  /* Slider field */
+  .sfield{padding:11px 0; border-bottom:1px solid var(--line-2)}
+  .sfield:last-child{border-bottom:none}
+  .agrid .sfield{border-bottom:none; padding:9px 0}
+  .sfield-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+  .sfield-head label{font-size:13.5px; font-weight:550; color:#3a362e}
+  .sfield-val{display:flex; align-items:center; gap:4px; flex:none}
+  .sfield-val input{width:104px; text-align:right; padding:6px 9px; border:1px solid var(--line); border-radius:9px;
+    font:inherit; font-weight:600; font-variant-numeric:tabular-nums; background:var(--card); outline:none; color:var(--ink)}
+  .agrid .sfield-val input{width:68px}
+  .sfield-val input:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .sfield-val .u{color:var(--soft); font-size:13px; min-width:12px}
+  .sfield-hint{font-size:11.5px; color:var(--muted); margin-top:6px}
+  .sfield-hint b{color:var(--accent-ink); font-weight:600}
+  details.kosten summary{list-style:none; cursor:pointer; display:flex; align-items:center; gap:9px; padding:5px 7px; margin:-5px -7px; border-radius:9px; transition:background .15s}
+  details.kosten summary:hover{background:var(--line-2)}
+  details.kosten summary::-webkit-details-marker{display:none}
+  details.kosten summary::before{content:"▸"; color:var(--accent); background:var(--accent-soft); width:26px; height:26px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; padding-left:2px; transition:transform .2s; flex:none}
+  details.kosten[open] summary::before{transform:rotate(90deg)}
+  details.kosten summary:hover::before{background:#d6e7df}
+  details.kosten summary .kl{flex:1; font-size:13.5px; font-weight:600; color:#3a362e}
+  details.kosten summary .kv{font-size:18px; font-weight:600}
+  details.kosten summary .kl::after{content:" · aufklappen"; color:var(--soft); font-weight:400; font-size:11.5px}
+  details.kosten[open] summary .kl::after{content:" · zuklappen"}
+  .kgrid{display:grid; grid-template-columns:1fr 1fr; gap:9px 14px; margin-top:4px}
+  .kc{display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted)}
+  .kc input{padding:7px 9px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:13.5px; color:var(--ink); background:var(--card); outline:none; font-variant-numeric:tabular-nums; text-align:right}
+  .kc input:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .derived-umsatz{display:flex; align-items:baseline; gap:8px; margin-top:11px; padding:10px 13px; background:var(--accent-soft); border-radius:11px}
+  .derived-umsatz>span:first-child{font-size:12.5px; color:var(--accent-ink); font-weight:600}
+  .derived-umsatz b{font-family:var(--serif); font-size:23px; font-weight:600; color:var(--accent-ink); margin-left:auto}
+  .derived-umsatz .du-net{font-size:12px; color:var(--muted)}
+  .jobrate{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; margin-bottom:12px; background:#fbfaf6; border:1px solid var(--line); border-radius:11px}
+  .jobrate label{font-size:13px; font-weight:600; color:#3a362e}
+  .jobrate .jr-mode{font-size:11.5px; color:var(--muted); margin-top:2px}
+  .jobrate .jr-r{display:flex; align-items:center; gap:8px}
+  .jobrate .jr-r input{width:84px; text-align:right; padding:7px 9px; border:1px solid var(--line); border-radius:8px; font:inherit; font-weight:600; font-variant-numeric:tabular-nums; outline:none; background:var(--card)}
+  .jobrate .jr-r input:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .jobrate .jr-r .u{font-size:12px; color:var(--soft)}
+
+  input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:99px;
+    background:var(--line); outline:none; cursor:pointer; margin:11px 0 0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:19px; height:19px; border-radius:50%;
+    background:var(--accent); border:3px solid var(--card); box-shadow:0 2px 5px rgba(28,27,24,.28); cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:19px; height:19px; border:3px solid var(--card); border-radius:50%;
+    background:var(--accent); box-shadow:0 2px 5px rgba(28,27,24,.28); cursor:pointer}
+  input[type=range]::-moz-range-progress{height:6px; border-radius:99px; background:var(--accent)}
+  input[type=range]:focus-visible{box-shadow:0 0 0 3px var(--accent-soft)}
+
+  /* Toggles */
+  .toggles{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px}
+  @media(max-width:520px){ .toggles{grid-template-columns:1fr} }
+  .toggle{display:flex; align-items:center; gap:11px; padding:12px 14px; border:1px solid var(--line); border-radius:var(--r-s); cursor:pointer; user-select:none; background:var(--card)}
+  .toggle input{display:none}
+  .toggle .track{width:38px; height:22px; border-radius:99px; background:#d6cfc1; position:relative; transition:.18s; flex:none}
+  .toggle .track::after{content:""; position:absolute; width:18px; height:18px; border-radius:50%; background:#fff; top:2px; left:2px; transition:.18s; box-shadow:var(--sh-1)}
+  .toggle input:checked + .track{background:var(--accent)}
+  .toggle input:checked + .track::after{left:18px}
+  .toggle .txt{font-size:13.5px; font-weight:600}
+  .toggle .txt small{display:block; font-weight:400; color:var(--muted); font-size:11.5px}
+
+  /* Hero */
+  .hero{background:linear-gradient(150deg,#1f5d4c,#143f33); color:#f3efe6; border-radius:var(--r); padding:22px; box-shadow:var(--sh-2); margin-bottom:16px}
+  .hero .big{font-family:var(--serif); font-size:42px; font-weight:600; letter-spacing:-.02em; line-height:1.05; margin:2px 0}
+  .hero .submonth{font-size:15px; opacity:.9; margin-top:4px}
+  .hero .herometa{font-size:12.5px; opacity:.78; margin-top:10px; border-top:1px solid rgba(243,239,230,.16); padding-top:10px}
+  .hero .herometa b{color:#fff; opacity:1}
+  .bar{display:flex; height:24px; border-radius:8px; overflow:visible; margin:14px 0 9px; background:rgba(243,239,230,.14)}
+  .bar span{height:100%; position:relative}
+  .bar span:first-child{border-radius:8px 0 0 8px} .bar span:last-child{border-radius:0 8px 8px 0}
+  .bar span[data-tip]{cursor:help}
+  .bar span[data-tip]:hover::after{content:attr(data-tip); position:absolute; left:50%; bottom:calc(100% + 9px); transform:translateX(-50%); background:#14130f; color:#f3efe6; padding:7px 11px; border-radius:8px; font-size:11.5px; font-weight:500; white-space:nowrap; z-index:60; box-shadow:0 8px 22px rgba(0,0,0,.32); pointer-events:none}
+  .bar span[data-tip]:hover::before{content:""; position:absolute; left:50%; bottom:calc(100% + 3px); transform:translateX(-50%); border:6px solid transparent; border-top-color:#14130f; z-index:60; pointer-events:none}
+  .legend{display:flex; flex-wrap:wrap; gap:13px; font-size:11.5px; color:rgba(243,239,230,.82)}
+  .legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:middle}
+
+  table.bd{width:100%; border-collapse:collapse; font-size:14px}
+  table.bd td{padding:8px 2px; border-bottom:1px solid var(--line-2)}
+  table.bd td.num{text-align:right; white-space:nowrap}
+  table.bd tr.sub td{color:var(--muted); font-size:12.5px; padding:4px 2px 4px 16px; border-bottom:none}
+  table.bd tr.total td{font-weight:700; border-top:1.5px solid var(--ink); border-bottom:none; padding-top:11px; font-size:15px}
+  table.bd tr.total td.num{font-family:var(--serif); font-size:17px; font-weight:600}
+  table.bd tr.minus td.num{color:var(--cost)}
+  table.bd .muted{color:var(--muted)}
+
+  .note{font-size:12.5px; padding:11px 13px; border-radius:var(--r-s); margin-top:13px; line-height:1.55}
+  .note.info{background:var(--accent-soft); color:var(--accent-ink)}
+  .note.good{background:var(--good-soft); color:var(--good)}
+  .note.warn{background:var(--warn-soft); color:var(--warn)}
+  .note.gold{background:var(--gold-soft); color:#7c5e16}
+  .progress{height:8px; border-radius:99px; background:#ece7dc; overflow:hidden; margin:9px 0}
+  .progress span{display:block; height:100%; background:var(--accent)}
+  .progress span.over{background:var(--warn)}
+  details.adv{margin-top:14px; border-top:1px dashed var(--line); padding-top:11px}
+  details.adv summary{font-size:13px; color:var(--muted); cursor:pointer; font-weight:550}
+  .badge{display:inline-block; font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:99px; background:var(--accent-soft); color:var(--accent-ink)}
+  .badge.gray{background:#ece7dc; color:var(--muted)}
+
+  .kpis{display:flex; gap:16px; flex-wrap:wrap; margin:2px 0 14px}
+  .kpis .k{flex:1; min-width:130px; padding:14px 16px; border:1px solid var(--line); border-radius:13px; background:#fcfbf7}
+  .kpis .k .n{font-family:var(--serif); font-size:26px; font-weight:600; letter-spacing:-.01em}
+  .kpis .k .l{font-size:11.5px; color:var(--muted); margin-top:3px}
+  .kpis .k.hl{background:var(--accent-soft); border-color:#cfe0d7}
+  .kpis .k.hl .n{color:var(--accent-ink)}
+
+  /* Jobs */
+  .jobcard{border:1px solid var(--line); border-radius:var(--r); padding:18px; margin-bottom:14px; background:#fcfbf7}
+  .jobhead{display:flex; gap:10px; align-items:center; margin-bottom:13px}
+  .jobhead input{flex:1; font-weight:600; font-size:15.5px; font-family:var(--serif); border:none; border-bottom:1px dashed var(--line); padding:5px 2px; background:none; outline:none; color:var(--ink)}
+  .jobhead input:focus{border-color:var(--accent)}
+  .rows{display:flex; flex-direction:column; gap:7px}
+  .row{display:grid; gap:7px; align-items:center}
+  .row.pos{grid-template-columns:1fr 74px 70px 92px 28px}
+  .row.fk{grid-template-columns:1fr 110px 28px}
+  .row.head{font-size:11px; color:var(--soft); font-weight:700; padding:0 2px; text-transform:uppercase; letter-spacing:.05em}
+  .row input{width:100%; padding:8px 9px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:13.5px; outline:none; background:var(--card); color:var(--ink)}
+  .row input:focus{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft)}
+  .row .rsum{text-align:right; font-size:13.5px; font-weight:600; padding-right:4px}
+  .row .del{border:none; background:none; color:#c3bcae; font-size:18px; padding:0; line-height:1}
+  .row .del:hover{color:var(--cost)}
+  @media(max-width:700px){ .row.pos{grid-template-columns:1fr 60px 84px 28px} .row.pos .col-ist,.row.pos .h-ist{display:none} }
+  .jobtotals{margin-top:15px; padding-top:13px; border-top:1.5px solid var(--line); display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap}
+  .jobtotals .lines{font-size:12.5px; color:var(--muted); line-height:1.7}
+  .jobtotals .lines b{color:var(--ink); font-weight:600}
+  .jobtotals .gross{text-align:right}
+  .jobtotals .gross .n{font-family:var(--serif); font-size:25px; font-weight:600; color:var(--accent-ink)}
+  .jobtotals .gross small{display:block; color:var(--muted); font-size:11.5px}
+  .addbtns{display:flex; gap:8px; margin-top:11px; flex-wrap:wrap; align-items:center}
+
+  dialog{border:none; border-radius:var(--r); padding:0; box-shadow:var(--sh-2); max-width:580px; width:calc(100% - 32px); background:var(--card); color:var(--ink)}
+  dialog::backdrop{background:rgba(28,27,24,.46)}
+  .dlg-head{display:flex; justify-content:space-between; align-items:center; padding:17px 20px; border-bottom:1px solid var(--line)}
+  .dlg-head h2{font-family:var(--serif); font-size:17px}
+  .dlg-body{padding:20px; max-height:70vh; overflow:auto}
+  .dlg-foot{padding:15px 20px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap}
+  .cfgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px 14px}
+  .cfgrid .field{display:flex; flex-direction:column; gap:5px}
+  .cfgrid label{font-size:12.5px; font-weight:550; color:#3a362e}
+  .cfgrid input{padding:8px 10px; border:1px solid var(--line); border-radius:9px; font:inherit; outline:none; background:var(--card)}
+  .cfgrid input:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .est-row{display:grid; grid-template-columns:1fr 90px 28px; gap:8px; margin-bottom:6px; align-items:center}
+  .est-row input{padding:7px 9px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:13px; width:100%; outline:none}
+
+  footer{text-align:center; font-size:12px; color:var(--muted); margin-top:26px; line-height:1.8}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo">€</div>
+      <div>
+        <h1>EPU Honorar- &amp; Steuer-Rechner</h1>
+        <span class="sub">Österreich · Werte 2026 · Schätzung, kein Steuerberatungs-Ersatz</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btnBackup" class="hbtn">Backup<span class="caret">▾</span></button>
+      <div class="menu" id="backupMenu">
+        <button id="miExport"><span class="mi">↓</span>Als JSON exportieren</button>
+        <button id="miImport"><span class="mi">↑</span>JSON importieren</button>
+        <div class="menu-sep"></div>
+        <button id="miReset" class="danger"><span class="mi">↺</span>Eingaben zurücksetzen</button>
+      </div>
+      <button id="btnSettings" class="hbtn"><span class="gear">⚙</span>Sätze</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="profil" class="active">Profil</button>
+    <button data-tab="steuer">Steuer &amp; SVS</button>
+    <button data-tab="stundensatz">Stundensatz</button>
+    <button data-tab="jobs">Job-Kalkulator</button>
+  </nav>
+
+  <!-- ============ PROFIL ============ -->
+  <section id="tab-profil">
+    <div class="cols">
+      <div>
+        <div class="card">
+          <div class="eyebrow">Profil</div>
+          <h2>Deine Eckdaten</h2>
+          <p class="hint">Diese Werte speisen alle anderen Reiter. Nichts davon verlässt deinen Browser.</p>
+
+          <div class="sfield">
+            <div class="sfield-head"><label>Gewünschtes Monats-Netto-Einkommen</label>
+              <div class="sfield-val"><input id="p_zielMonat" type="number" min="0" step="50" inputmode="decimal"><span class="u">€</span></div></div>
+            <input id="p_zielMonat_s" type="range" min="0" max="6000" step="50">
+          </div>
+
+          <div class="sfield">
+            <div class="sfield-head"><label>Rücklagen / Monat <span style="font-weight:400; color:var(--muted)">netto, zusätzlich</span></label>
+              <div class="sfield-val"><input id="p_rueck" type="number" min="0" step="50" inputmode="decimal"><span class="u">€</span></div></div>
+            <input id="p_rueck_s" type="range" min="0" max="3000" step="50">
+            <div class="sfield-hint">Zusätzlich ansparen — z. B. Notgroschen, Investitionen, Pension</div>
+            <div class="derived-umsatz"><span>nötiger Jahresumsatz</span><b id="p_jahresumsatz">–</b><span class="du-net">netto</span></div>
+          </div>
+
+          <div class="sfield">
+            <details class="kosten" open>
+              <summary>
+                <span class="kl">Jährliche Betriebskosten</span>
+                <span class="kv serif" id="k_total">–</span>
+              </summary>
+              <div class="sfield-hint" id="k_total_m" style="margin:3px 0 11px">–</div>
+              <div class="kgrid">
+                <label class="kc">Marketing<input id="k_marketing" type="number" min="0" step="50" inputmode="decimal"></label>
+                <label class="kc">Equipment<input id="k_equipment" type="number" min="0" step="50" inputmode="decimal"></label>
+                <label class="kc">Software<input id="k_software" type="number" min="0" step="50" inputmode="decimal"></label>
+                <label class="kc">Miete<input id="k_miete" type="number" min="0" step="50" inputmode="decimal"></label>
+                <label class="kc">Versicherung &amp; Steuerberatung<input id="k_versberatung" type="number" min="0" step="50" inputmode="decimal"></label>
+                <label class="kc">Sonstiges<input id="k_sonstiges" type="number" min="0" step="50" inputmode="decimal"></label>
+              </div>
+            </details>
+          </div>
+
+          <div class="toggles">
+            <label class="toggle"><input type="checkbox" id="p_ku"><span class="track"></span>
+              <span class="txt">Kleinunternehmer<small>≤ 55.000 € Umsatz, keine USt</small></span></label>
+            <label class="toggle"><input type="checkbox" id="p_neu"><span class="track"></span>
+              <span class="txt">Neugründer<small>erste 3 Jahre (vorl. Mindest-BG)</small></span></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Auslastung</div>
+          <h2>Arbeitszeit-Annahmen</h2>
+          <p class="hint">Bestimmen, wie viele Stunden du pro Jahr tatsächlich verrechnen kannst.</p>
+          <div class="agrid">
+            <div class="sfield">
+              <div class="sfield-head"><label>Arbeitstage / Woche</label><div class="sfield-val"><input id="a_atw" type="number" min="1" max="7" step="0.5"></div></div>
+              <input id="a_atw_s" type="range" min="1" max="7" step="0.5"><div class="sfield-hint">AT-Feiertage werden autom. abgezogen</div></div>
+            <div class="sfield">
+              <div class="sfield-head"><label>Urlaubstage</label><div class="sfield-val"><input id="a_urlaub" type="number" min="0" step="1"></div></div>
+              <input id="a_urlaub_s" type="range" min="0" max="60" step="1"><div class="sfield-hint">Tage / Jahr</div></div>
+            <div class="sfield">
+              <div class="sfield-head"><label>Krank / Puffer</label><div class="sfield-val"><input id="a_krank" type="number" min="0" step="1"></div></div>
+              <input id="a_krank_s" type="range" min="0" max="40" step="1"><div class="sfield-hint">Tage / Jahr</div></div>
+            <div class="sfield">
+              <div class="sfield-head"><label>Produktive Std/Tag</label><div class="sfield-val"><input id="a_stdtag" type="number" min="0" step="0.5"></div></div>
+              <input id="a_stdtag_s" type="range" min="1" max="14" step="0.5"><div class="sfield-hint">reine Arbeitszeit</div></div>
+            <div class="sfield">
+              <div class="sfield-head"><label>Nicht fakturierbar</label><div class="sfield-val"><input id="a_nichtfakt" type="number" min="0" max="95" step="5"><span class="u">%</span></div></div>
+              <input id="a_nichtfakt_s" type="range" min="0" max="80" step="5"><div class="sfield-hint">Marketing, Akquise, Admin, Weiterbildung</div></div>
+            <div class="sfield">
+              <div class="sfield-head"><label>Risikopuffer</label><div class="sfield-val"><input id="p_risiko" type="number" min="0" max="30" step="1"><span class="u">%</span></div></div>
+              <input id="p_risiko_s" type="range" min="0" max="30" step="1"><div class="sfield-hint">Aufschlag auf den Satz (typ. 10–15 %)</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="position:sticky; top:14px">
+          <div class="eyebrow">Ergebnis</div>
+          <h2>Daraus folgt</h2>
+          <p class="hint">Live-Überschlag auf Basis deiner Eckdaten.</p>
+          <div class="kpis">
+            <div class="k"><div class="n" id="sum_fakt">–</div><div class="l">fakturierbare Std / Jahr</div></div>
+            <div class="k hl"><div class="n" id="sum_satz">–</div><div class="l">Stundensatz <b>je verrechenb. Std</b></div></div>
+          </div>
+          <div class="note gold" id="sum_satz_note">–</div>
+          <table class="bd" style="margin-top:6px">
+            <tr><td>Netto-Einkommen / Jahr</td><td class="num" id="sum_ziel">–</td></tr>
+            <tr><td>+ Rücklagen / Jahr</td><td class="num" id="sum_rueck">–</td></tr>
+            <tr><td>+ geschätzt SVS &amp; Steuer</td><td class="num" id="sum_steuer">–</td></tr>
+            <tr><td>+ Betriebskosten</td><td class="num" id="sum_kosten">–</td></tr>
+            <tr class="total"><td>= nötiger Umsatz / Jahr <span style="font-weight:400; color:var(--muted)">netto</span></td><td class="num" id="sum_umsatz">–</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STEUER & SVS ============ -->
+  <section id="tab-steuer" class="hidden">
+    <div class="cols">
+      <div>
+        <div class="card">
+          <div class="eyebrow">Szenario</div>
+          <h2>Geplanter Honorarumsatz</h2>
+          <p class="hint">Netto, exkl. USt. Standardmäßig aus deinem Profil (Jahresumsatz) — zum Testen kannst du auch manuell ändern.</p>
+          <div class="sfield">
+            <div class="sfield-head"><label>Umsatz / Jahr</label>
+              <div class="sfield-val"><input id="e_umsatz" type="number" min="0" step="1000" inputmode="decimal"><span class="u">€</span></div></div>
+            <input id="e_umsatz_s" type="range" min="0" max="200000" step="1000">
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:6px">
+            <button class="sm" id="e_fromZiel">↺ Wieder aus Profil übernehmen</button>
+            <span class="badge gray" id="e_kostenBadge">Betriebskosten: –</span>
+            <span class="badge" id="e_statusBadge">–</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Umsatzsteuer</div>
+          <h2 id="e_ustTitle">USt-Status</h2>
+          <div id="e_ustBox" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="hero">
+          <div class="eyebrow light">Bleibt dir netto</div>
+          <div class="big" id="e_nettoJahr">–</div>
+          <div class="submonth">≈ <span id="e_nettoMonat">–</span> pro Monat</div>
+          <div class="herometa">Gesamtbelastung (SVS + ESt): <b id="e_belastung">–</b></div>
+          <div class="bar">
+            <span id="bar_kosten" style="background:var(--c-kosten)"></span>
+            <span id="bar_svs" style="background:var(--c-svs)"></span>
+            <span id="bar_est" style="background:var(--c-est)"></span>
+            <span id="bar_netto" style="background:#efeae0"></span>
+          </div>
+          <div class="legend">
+            <span><i style="background:var(--c-kosten)"></i>Kosten</span>
+            <span><i style="background:var(--c-svs)"></i>SVS</span>
+            <span><i style="background:var(--c-est)"></i>ESt</span>
+            <span><i style="background:#efeae0"></i>Netto</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">Detail</div>
+          <h2>Aufschlüsselung</h2>
+          <table class="bd" style="margin-top:8px">
+            <tr><td>Honorarumsatz (netto)</td><td class="num" id="o_umsatz">–</td></tr>
+            <tr class="minus"><td>− Betriebskosten</td><td class="num" id="o_kosten">–</td></tr>
+            <tr class="total"><td>= Vorläufiger Gewinn</td><td class="num" id="o_vorl">–</td></tr>
+            <tr class="minus"><td>− SVS gesamt</td><td class="num" id="o_svs">–</td></tr>
+            <tr class="sub"><td>Beitragsgrundlage</td><td class="num" id="o_bg">–</td></tr>
+            <tr class="sub"><td>Pensionsvers. (18,5 %)</td><td class="num" id="o_pv">–</td></tr>
+            <tr class="sub"><td>Krankenvers. (6,8 %)</td><td class="num" id="o_kv">–</td></tr>
+            <tr class="sub"><td>Selbst.-Vorsorge (1,53 %)</td><td class="num" id="o_sv">–</td></tr>
+            <tr class="sub"><td>Unfallvers. (fix)</td><td class="num" id="o_uv">–</td></tr>
+            <tr><td>= Gewinn nach SVS <span style="font-weight:400; color:var(--muted)">(= Steuerbemessung)</span></td><td class="num" id="o_nachsvs">–</td></tr>
+            <tr class="minus"><td>− Einkommensteuer</td><td class="num" id="o_est">–</td></tr>
+            <tr class="total"><td>= Netto übrig</td><td class="num" id="o_netto">–</td></tr>
+          </table>
+          <div class="note info" id="o_note"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STUNDENSATZ ============ -->
+  <section id="tab-stundensatz" class="hidden">
+    <div class="cols">
+      <div>
+        <div class="hero">
+          <div class="eyebrow light">Kalkulator. Stundensatz · netto · verrechenbar</div>
+          <div class="big" id="s_satz">–</div>
+          <div class="submonth" id="s_satzBrutto">–</div>
+          <div class="herometa" id="s_meta">–</div>
+        </div>
+        <div class="card">
+          <div class="eyebrow">Herleitung</div>
+          <h2>Wie er zustande kommt</h2>
+          <table class="bd" style="margin-top:8px">
+            <tr><td>Netto-Einkommen / Jahr</td><td class="num" id="s_ziel">–</td></tr>
+            <tr><td>+ Rücklagen / Jahr</td><td class="num" id="s_rueck">–</td></tr>
+            <tr><td>+ geschätzt SVS &amp; Steuer</td><td class="num" id="s_steuer">–</td></tr>
+            <tr><td>+ Betriebskosten</td><td class="num" id="s_kosten">–</td></tr>
+            <tr class="total"><td>= Erforderlicher Umsatz / Jahr <span style="font-weight:400; color:var(--muted)">netto</span></td><td class="num" id="s_umsatz">–</td></tr>
+          </table>
+          <div class="note gold">So viel musst du <b>je verrechenbarer Stunde</b> fakturieren, um Kosten, SVS, Steuer &amp; Zieleinkommen zu decken. Marktüblich kannst du darüber liegen — Annahmen änderst du im Reiter <b>Profil</b>.</div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="eyebrow">Realität</div>
+          <h2>Fakturierbare Stunden</h2>
+          <p class="hint">Der häufigste Kalkulationsfehler: zu viele Stunden als verrechenbar annehmen.</p>
+          <table class="bd">
+            <tr><td>Arbeitstage / Woche</td><td class="num" id="s_atw">–</td></tr>
+            <tr><td>× Wochen / Jahr</td><td class="num">≈ 52,1</td></tr>
+            <tr><td>= Arbeitstage brutto</td><td class="num" id="s_brutto">–</td></tr>
+            <tr class="minus"><td>− Feiertage (AT, autom.)</td><td class="num" id="s_fei">–</td></tr>
+            <tr class="minus"><td>− Urlaub</td><td class="num" id="s_url">–</td></tr>
+            <tr class="minus"><td>− Krank / Puffer</td><td class="num" id="s_kra">–</td></tr>
+            <tr><td>= Arbeitstage netto</td><td class="num" id="s_tage">–</td></tr>
+            <tr><td>× produktive Std/Tag</td><td class="num" id="s_std">–</td></tr>
+            <tr class="minus"><td>− nicht fakturierbar</td><td class="num" id="s_nf">–</td></tr>
+            <tr class="total"><td>= fakturierbar / Jahr</td><td class="num" id="s_fakt">–</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ JOB-KALKULATOR ============ -->
+  <section id="tab-jobs" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+        <div>
+          <div class="eyebrow">Angebote</div>
+          <h2>Job-Kalkulator</h2>
+          <p class="hint" style="margin:5px 0 0">Zeitaufwände &amp; Fremdkosten erfassen, automatisch summieren. Standard-Stundensatz (netto): <b id="j_defaultSatz">–</b></p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <button class="gold" id="btnSample">✨ Muster: Hochzeit</button>
+          <button class="primary" id="btnAddJob">+ Neues Angebot</button>
+        </div>
+      </div>
+    </div>
+    <div id="jobsContainer"></div>
+  </section>
+
+  <footer>
+    Schätzung auf Basis der österreichischen Werte 2026 (SVS, BMF/WKO). Ohne Gewähr, kein Ersatz für Steuerberatung.<br>
+    Alle Daten bleiben lokal im Browser · keine Server, kein Tracking · Sätze &amp; Quellen unter „⚙ Sätze".
+  </footer>
+</div>
+
+<input type="file" id="fileImport" accept="application/json,.json" class="hidden">
+
+<!-- ============ SETTINGS DIALOG ============ -->
+<dialog id="settingsDlg">
+  <div class="dlg-head">
+    <h2>Steuersätze &amp; Grenzen <span class="badge" id="cfgJahrBadge">2026</span></h2>
+    <button class="ghost" id="dlgClose">✕</button>
+  </div>
+  <div class="dlg-body">
+    <p class="hint">Jährlich anpassbar. Standardwerte gelten für <b>2026</b> (Österreich).</p>
+    <div class="eyebrow" style="margin-top:6px">SVS</div>
+    <div class="cfgrid">
+      <div class="field"><label>PV %</label><input id="cfg_pv" type="number" step="0.01"></div>
+      <div class="field"><label>KV %</label><input id="cfg_kv" type="number" step="0.01"></div>
+      <div class="field"><label>SV-Vorsorge %</label><input id="cfg_sv" type="number" step="0.01"></div>
+      <div class="field"><label>UV €/Monat</label><input id="cfg_uv" type="number" step="0.01"></div>
+      <div class="field"><label>Mindest-BG €/Mt</label><input id="cfg_minbg" type="number" step="0.01"></div>
+      <div class="field"><label>Höchst-BG €/Mt</label><input id="cfg_maxbg" type="number" step="1"></div>
+    </div>
+    <div class="eyebrow" style="margin-top:16px">USt &amp; Kleinunternehmer</div>
+    <div class="cfgrid">
+      <div class="field"><label>USt-Satz %</label><input id="cfg_ust" type="number" step="0.5"></div>
+      <div class="field"><label>KU-Grenze €</label><input id="cfg_kugrenze" type="number" step="500"></div>
+      <div class="field"><label>Toleranz %</label><input id="cfg_kutol" type="number" step="1"></div>
+    </div>
+    <div class="eyebrow" style="margin-top:16px">Einkommensteuer-Tarif</div>
+    <div class="row head" style="display:grid; grid-template-columns:1fr 90px 28px; gap:8px">
+      <span>bis Einkommen €</span><span>Satz %</span><span></span></div>
+    <div id="estRows"></div>
+    <button class="sm" id="estAdd" style="margin-top:6px">+ Stufe</button>
+    <div class="note info" style="margin-top:16px">
+      Quellen 2026: SVS (svs.at), BMF &amp; WKO (Einkommensteuer-Tarif, Kleinunternehmer­regelung).
+      Werte gerundet für die Schätzung — der echte SVS-Bescheid weicht durch Nachbemessung &amp; Beitragsgrundlagen-Details ab.
+    </div>
+  </div>
+  <div class="dlg-foot">
+    <button id="cfgResetDefaults">↺ Auf 2026 zurücksetzen</button>
+    <button class="primary" id="cfgSave">Speichern</button>
+  </div>
+</dialog>
+
+<script>
+(function(){
+"use strict";
+/* =====================================================================
+   CONFIG — alle steuerlichen Werte an EINER Stelle (Österreich 2026).
+   Jährlich hier oder über „⚙ Sätze" anpassen.
+   ===================================================================== */
+const DEFAULT_CONFIG = {
+  jahr: 2026,
+  svs: { pv:18.5, kv:6.8, sv:1.53, uvMonat:12.96, minBgMonat:551.10, maxBgMonat:8085 },
+  ust: { satz:20 },
+  ku:  { grenze:55000, toleranz:10 },
+  estTarif: [
+    { bis:13539,  satz:0 },
+    { bis:21992,  satz:20 },
+    { bis:36458,  satz:30 },
+    { bis:70365,  satz:40 },
+    { bis:104859, satz:48 },
+    { bis:1000000,satz:50 },
+    { bis:null,   satz:55 }
+  ]
+};
+
+const DEFAULT_STATE = {
+  profil: { zielMonat:3000, ruecklagenMonat:0, betriebskosten:15000, ku:false, neu:false, risikopuffer:12,
+            kosten:{ marketing:1500, equipment:3000, software:1500, miete:0, versberatung:3000, sonstiges:3500 },
+            urlaub:25, krank:10, arbeitstageWoche:5, stdtag:8, nichtfakt:50 },
+  steuer: { umsatz:50000, umsatzAuto:true },
+  jobs: []
+};
+
+/* ---------- Persistenz ---------- */
+const LS_KEY = "epu-rechner-v1";
+let config = structuredClone(DEFAULT_CONFIG);
+let state  = structuredClone(DEFAULT_STATE);
+
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({config, state})); }catch(e){} }
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return false;
+    const d = JSON.parse(raw);
+    if(d.config) config = Object.assign(structuredClone(DEFAULT_CONFIG), d.config);
+    if(d.state){
+      state = structuredClone(DEFAULT_STATE);
+      Object.assign(state.profil, d.state.profil||{});
+      // Migration: Jahres- -> Monats-Zieleinkommen
+      if(d.state.profil && d.state.profil.zielMonat==null && d.state.profil.zielNetto!=null)
+        state.profil.zielMonat = Math.round(num(d.state.profil.zielNetto)/12);
+      // Migration: altes Einzel-Total -> "Sonstiges"; Versicherung+Steuerberatung -> versberatung
+      if(d.state.profil && d.state.profil.betriebskosten!=null && !d.state.profil.kosten)
+        state.profil.kosten = { sonstiges:num(d.state.profil.betriebskosten) };
+      const _k = state.profil.kosten || {};
+      if(_k.versberatung==null && (_k.versicherung!=null || _k.steuerberatung!=null))
+        _k.versberatung = num(_k.versicherung)+num(_k.steuerberatung);
+      delete _k.versicherung; delete _k.steuerberatung;
+      state.profil.kosten = Object.assign({ marketing:0, equipment:0, software:0, miete:0, versberatung:0, sonstiges:0 }, _k);
+      Object.assign(state.steuer, d.state.steuer||{});
+      state.jobs = Array.isArray(d.state.jobs) ? d.state.jobs : [];
+      state.jobs.forEach(j=>{ if(j.satz===undefined) j.satz=null; });
+    }
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ---------- Formatierung ---------- */
+const fmtE0 = new Intl.NumberFormat("de-AT",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+const fmtE2 = new Intl.NumberFormat("de-AT",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtN1 = new Intl.NumberFormat("de-DE",{maximumFractionDigits:1});
+const eur0 = v => fmtE0.format(isFinite(v)?v:0);
+const eur2 = v => fmtE2.format(isFinite(v)?v:0);
+const pct1 = v => fmtN1.format((isFinite(v)?v:0)*100)+" %";
+const num  = v => { const n = parseFloat(v); return isFinite(n)?n:0; };
+const clamp = (x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+
+/* =====================================================================
+   RECHENKERN
+   ===================================================================== */
+function calcSVS(gewinnVorSVS, neugruender){
+  const c = config.svs;
+  const minJ = c.minBgMonat*12, maxJ = c.maxBgMonat*12;
+  const bg = neugruender ? minJ : clamp(gewinnVorSVS, minJ, maxJ);
+  const pv = bg*c.pv/100, kv = bg*c.kv/100, sv = bg*c.sv/100, uv = c.uvMonat*12;
+  return { bg, pv, kv, sv, uv, gesamt: pv+kv+sv+uv };
+}
+function calcESt(einkommen){
+  let tax=0, prev=0;
+  for(const st of config.estTarif){
+    const obergrenze = (st.bis==null) ? Infinity : st.bis;
+    if(einkommen<=prev) break;
+    tax += (Math.min(einkommen,obergrenze)-prev) * st.satz/100;
+    prev = obergrenze;
+  }
+  return tax;
+}
+function engine(umsatzNetto, betriebskosten, neugruender){
+  const vorlGewinn = umsatzNetto - betriebskosten;
+  const svs = calcSVS(Math.max(0,vorlGewinn), neugruender);
+  const nachSVS = vorlGewinn - svs.gesamt;
+  const einkommen = Math.max(0, nachSVS);
+  const est = calcESt(einkommen);
+  const netto = vorlGewinn - svs.gesamt - est;
+  const belastung = umsatzNetto>0 ? (svs.gesamt+est)/umsatzNetto : 0;
+  return { umsatzNetto, betriebskosten, vorlGewinn, svs, nachSVS, einkommen, est, netto, belastung };
+}
+function umsatzFuerNetto(zielNetto, betriebskosten, neugruender){
+  let lo=0, hi=betriebskosten + zielNetto*3 + 50000;
+  for(let i=0;i<12 && engine(hi,betriebskosten,neugruender).netto < zielNetto;i++) hi*=1.8;
+  for(let i=0;i<60;i++){
+    const mid=(lo+hi)/2;
+    if(engine(mid,betriebskosten,neugruender).netto < zielNetto) lo=mid; else hi=mid;
+  }
+  return hi;
+}
+function fakturierbareStunden(p){
+  const FEIERTAGE = 13; // AT-Feiertage, automatisch abgezogen
+  const jahresArbeitstage = Math.round(365/7 * num(p.arbeitstageWoche));
+  const tage = Math.max(0, jahresArbeitstage - FEIERTAGE - p.urlaub - p.krank);
+  const brutto = tage * p.stdtag;
+  return { tage, brutto, fakt: brutto*(1-p.nichtfakt/100), feiertage:FEIERTAGE, jahresArbeitstage };
+}
+function sumKosten(){ const k=state.profil.kosten||{}; return num(k.marketing)+num(k.equipment)+num(k.software)+num(k.miete)+num(k.versberatung)+num(k.sonstiges); }
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+function renderProfil(){
+  const p = state.profil;
+  p.betriebskosten = sumKosten();
+  p.zielNetto = (num(p.zielMonat)+num(p.ruecklagenMonat))*12;
+  const fs = fakturierbareStunden(p);
+  const umsatz = umsatzFuerNetto(p.zielNetto, p.betriebskosten, p.neu);
+  const steuerAnteil = umsatz - p.zielNetto - p.betriebskosten;
+  const mindestSatz = fs.fakt>0 ? umsatz/fs.fakt : 0;
+  const puffer = num(p.risikopuffer);
+  const satz = mindestSatz*(1+puffer/100);
+  state.computedSatz = satz;
+  state.computedUmsatz = umsatz;
+  if(state.steuer.umsatzAuto){ state.steuer.umsatz = Math.round(umsatz); V("e_umsatz", state.steuer.umsatz); V("e_umsatz_s", state.steuer.umsatz); }
+  T("sum_fakt", fmtN1.format(fs.fakt));
+  T("sum_satz", eur0(satz));
+  const ustTeil = p.ku ? "netto = brutto (keine USt)" : "= <b>"+eur0(satz*(1+config.ust.satz/100))+"</b> brutto (inkl. "+config.ust.satz+"% USt)";
+  document.getElementById("sum_satz_note").innerHTML = (puffer>0
+      ? "Mindestsatz <b>"+eur0(mindestSatz)+"</b> + "+puffer+" % Risikopuffer = <b>"+eur0(satz)+" netto</b> je verrechenbarer Stunde "
+      : "Kalkulatorischer <b>Mindestsatz "+eur0(satz)+" netto</b> je verrechenbarer Stunde ")
+    + ustTeil + ". Nicht-fakturierbare Zeit ist eingerechnet; am Markt kannst du darüber liegen.";
+  T("sum_ziel", eur0(num(p.zielMonat)*12));
+  T("sum_rueck", eur0(num(p.ruecklagenMonat)*12));
+  T("sum_steuer", eur0(steuerAnteil));
+  T("sum_kosten", eur0(p.betriebskosten));
+  T("sum_umsatz", eur0(umsatz));
+  T("p_jahresumsatz", eur0(umsatz));
+  T("k_total", eur0(p.betriebskosten));
+  T("k_total_m", "≈ "+eur0(p.betriebskosten/12)+" / Monat · ohne SVS & ESt");
+}
+
+function renderSteuer(){
+  const p = state.profil, s = state.steuer;
+  const r = engine(s.umsatz, p.betriebskosten, p.neu);
+  T("e_nettoJahr", eur0(r.netto));
+  T("e_nettoMonat", eur0(r.netto/12));
+  T("e_belastung", pct1(r.belastung));
+  T("e_kostenBadge", "Betriebskosten: "+eur0(p.betriebskosten));
+  T("e_statusBadge", (p.ku?"Kleinunternehmer":"USt-pflichtig") + (p.neu?" · Neugründer":""));
+  const u = Math.max(1, s.umsatz);
+  W("bar_kosten", r.betriebskosten/u); W("bar_svs", r.svs.gesamt/u);
+  W("bar_est", r.est/u); W("bar_netto", Math.max(0,r.netto)/u);
+  const tip=(id,lab,val)=>{ const e=document.getElementById(id); if(e) e.dataset.tip = lab+": "+eur0(val)+"  ·  "+pct1(s.umsatz>0?val/s.umsatz:0)+" vom Umsatz"; };
+  tip("bar_kosten","Betriebskosten",r.betriebskosten);
+  tip("bar_svs","SVS gesamt",r.svs.gesamt);
+  tip("bar_est","Einkommensteuer",r.est);
+  tip("bar_netto","Bleibt dir netto",Math.max(0,r.netto));
+  T("o_umsatz", eur0(r.umsatzNetto));
+  T("o_kosten", "−"+eur0(r.betriebskosten));
+  T("o_vorl", eur0(r.vorlGewinn));
+  T("o_svs", "−"+eur0(r.svs.gesamt));
+  T("o_bg", eur0(r.svs.bg));
+  T("o_pv", "−"+eur0(r.svs.pv)); T("o_kv", "−"+eur0(r.svs.kv));
+  T("o_sv", "−"+eur0(r.svs.sv)); T("o_uv", "−"+eur0(r.svs.uv));
+  T("o_nachsvs", eur0(r.nachSVS));
+  T("o_est", "−"+eur0(r.est));
+  T("o_netto", eur0(r.netto));
+  let note = "Beitragsgrundlage ≈ vorläufiger Gewinn (vereinfachte Schätzung).";
+  if(p.neu) note = "Neugründer: erste 3 Jahre vorläufig von der Mindest-Beitragsgrundlage ("+eur0(config.svs.minBgMonat*12)+"/Jahr) — die SVS bemisst später nach. Plane Nachzahlungen ein.";
+  else if(r.vorlGewinn >= config.svs.maxBgMonat*12) note = "Gewinn über der Höchst-Beitragsgrundlage ("+eur0(config.svs.maxBgMonat*12)+"/Jahr) — SVS gedeckelt.";
+  else if(r.vorlGewinn>0 && r.vorlGewinn <= config.svs.minBgMonat*12) note = "Gewinn unter der Mindest-Beitragsgrundlage — SVS wird vom Mindestbetrag berechnet.";
+  T("o_note", note);
+  renderUSt(s.umsatz);
+}
+
+function renderUSt(umsatz){
+  const p = state.profil, box = document.getElementById("e_ustBox");
+  T("e_ustTitle", p.ku ? "Kleinunternehmer" : "USt-pflichtig ("+config.ust.satz+" %)");
+  if(p.ku){
+    const grenze = config.ku.grenze, tol = grenze*(1+config.ku.toleranz/100);
+    const pctRaw = umsatz/grenze, over = umsatz>grenze;
+    let warn="";
+    if(umsatz>tol) warn = `<div class="note warn">Umsatz über Toleranzgrenze (${eur0(tol)}) — ab hier <b>alle</b> Umsätze USt-pflichtig. Kleinunternehmer-Status verloren.</div>`;
+    else if(over) warn = `<div class="note warn">Über ${eur0(grenze)}: bis ${eur0(tol)} (Toleranz) noch ok, danach USt-Pflicht.</div>`;
+    box.innerHTML =
+      `<p class="hint" style="margin:0 0 8px">Du verrechnest <b>keine USt</b> und ziehst <b>keine Vorsteuer</b> ab.</p>
+       <div style="display:flex; justify-content:space-between; font-size:13px"><span>Umsatz</span><span>${eur0(umsatz)} / ${eur0(grenze)}</span></div>
+       <div class="progress"><span class="${over?'over':''}" style="width:${Math.min(100,pctRaw*100).toFixed(0)}%"></span></div>
+       ${warn || `<div class="note good">${pct1(pctRaw)} der Grenze genutzt — alles im grünen Bereich.</div>`}`;
+  } else {
+    const ust = umsatz*config.ust.satz/100;
+    box.innerHTML =
+      `<p class="hint" style="margin:0 0 8px">Du verrechnest ${config.ust.satz}% USt und führst sie ab (Vorsteuer ist abziehbar).</p>
+       <table class="bd">
+         <tr><td>Netto-Umsatz</td><td class="num">${eur0(umsatz)}</td></tr>
+         <tr><td>+ USt (${config.ust.satz}%)</td><td class="num">${eur0(ust)}</td></tr>
+         <tr class="total"><td>= Brutto (Kunde zahlt)</td><td class="num">${eur0(umsatz+ust)}</td></tr>
+       </table>
+       <div class="note info">Die USt ist ein durchlaufender Posten — sie zählt nicht zu deinem Einkommen.</div>`;
+  }
+}
+
+function renderStundensatz(){
+  const p = state.profil;
+  const fs = fakturierbareStunden(p);
+  const umsatz = state.computedUmsatz ?? umsatzFuerNetto(p.zielNetto, p.betriebskosten, p.neu);
+  const mindestSatz = fs.fakt>0 ? umsatz/fs.fakt : 0;
+  const puffer = num(p.risikopuffer);
+  const satz = mindestSatz*(1+puffer/100);
+  const steuerAnteil = umsatz - p.zielNetto - p.betriebskosten;
+  T("s_satz", eur0(satz)+" /h");
+  document.getElementById("s_meta").innerHTML = puffer>0
+    ? "Enthält <b>Mindestsatz "+eur0(mindestSatz)+"</b> + "+puffer+" % Risikopuffer. Nicht-fakturierbare Zeit ist eingerechnet."
+    : "Mindestsatz je verrechenbarer Stunde. Nicht-fakturierbare Zeit ist eingerechnet.";
+  document.getElementById("s_satzBrutto").innerHTML = p.ku
+    ? "Kleinunternehmer: netto = brutto (keine USt)."
+    : "netto · inkl. "+config.ust.satz+"% USt: <b>"+eur0(satz*(1+config.ust.satz/100))+" /h</b> brutto";
+  T("s_ziel", eur0(num(p.zielMonat)*12));
+  T("s_rueck", eur0(num(p.ruecklagenMonat)*12));
+  T("s_steuer", eur0(steuerAnteil));
+  T("s_kosten", eur0(p.betriebskosten));
+  T("s_umsatz", eur0(umsatz));
+  T("s_atw", fmtN1.format(p.arbeitstageWoche)); T("s_brutto", fmtN1.format(fs.jahresArbeitstage));
+  T("s_fei", "−"+fs.feiertage); T("s_url","−"+p.urlaub); T("s_kra","−"+p.krank);
+  T("s_tage", fmtN1.format(fs.tage));
+  T("s_std", "×"+fmtN1.format(p.stdtag));
+  T("s_nf", "−"+p.nichtfakt+" %");
+  T("s_fakt", fmtN1.format(fs.fakt)+" h");
+}
+
+/* ---------- Job-Kalkulator ---------- */
+function jobRate(job){ return job.satz!=null ? num(job.satz) : Math.round(state.computedSatz||0); }
+function jobTotals(job){
+  const rate = jobRate(job);
+  const stdSoll = job.pos.reduce((s,x)=>s+num(x.std),0);
+  const stdIst  = job.pos.reduce((s,x)=>s+num(x.ist),0);
+  const arbeit  = stdSoll * rate;
+  const fremd   = job.fk.reduce((s,x)=>s+num(x.betrag),0);
+  const basis   = arbeit+fremd;
+  const puffer  = basis*num(job.puffer)/100;
+  const netto   = basis+puffer;
+  const ust     = state.profil.ku ? 0 : netto*config.ust.satz/100;
+  return { rate, arbeit, stdSoll, stdIst, fremd, puffer, netto, ust, brutto:netto+ust };
+}
+function renderJobs(){
+  T("j_defaultSatz", eur0(state.computedSatz||0)+" /h");
+  const cont = document.getElementById("jobsContainer");
+  if(state.jobs.length===0){
+    cont.innerHTML = `<div class="card" style="text-align:center; color:var(--muted)">Noch kein Angebot. „+ Neues Angebot" oder lade das „✨ Muster: Hochzeit".</div>`;
+    return;
+  }
+  cont.innerHTML = state.jobs.map(job=>{
+    const t = jobTotals(job);
+    const posRows = job.pos.map((x,i)=>`
+      <div class="row pos">
+        <input data-field="pos.b" data-row="${i}" placeholder="Tätigkeit" value="${esc(x.b)}">
+        <input data-field="pos.std" data-row="${i}" type="number" min="0" step="0.5" placeholder="Std" value="${x.std||''}">
+        <input class="col-ist" data-field="pos.ist" data-row="${i}" type="number" min="0" step="0.5" placeholder="Ist" value="${x.ist||''}">
+        <span class="rsum" data-possum="${i}">${eur0(num(x.std)*t.rate)}</span>
+        <button class="del" data-act="delpos" data-row="${i}" title="Entfernen">×</button>
+      </div>`).join("");
+    const fkRows = job.fk.map((x,i)=>`
+      <div class="row fk">
+        <input data-field="fk.b" data-row="${i}" placeholder="Material / Fremdleistung" value="${esc(x.b)}">
+        <input data-field="fk.betrag" data-row="${i}" type="number" min="0" step="10" placeholder="€" value="${x.betrag||''}">
+        <button class="del" data-act="delfk" data-row="${i}" title="Entfernen">×</button>
+      </div>`).join("");
+    const istInfo = t.stdIst>0 ? `· Ist <b>${fmtN1.format(t.stdIst)}h</b> (Δ ${fmtN1.format(t.stdIst-t.stdSoll)}h)` : "";
+    return `<div class="jobcard" data-job="${job.id}">
+      <div class="jobhead">
+        <input data-field="name" placeholder="Angebot benennen (optional, bleibt lokal)" value="${esc(job.name)}">
+        <button class="ghost sm" data-act="deljob" title="Angebot löschen">🗑</button>
+      </div>
+      <div class="jobrate">
+        <div><label>Stundensatz</label><div class="jr-mode" data-jrmode>${job.satz!=null?'eigener Satz':'kalkuliert · folgt dem Profil'}</div></div>
+        <div class="jr-r">
+          <input data-field="satz" type="number" min="0" step="1" placeholder="${Math.round(state.computedSatz||0)}" value="${job.satz!=null?job.satz:Math.round(state.computedSatz||0)}"><span class="u">€/h netto</span>
+          <button class="sm" data-act="resetsatz" title="Auf kalkulierten Satz zurücksetzen">↻ kalkuliert</button>
+        </div>
+      </div>
+      <div class="row pos head"><span>Tätigkeit</span><span>Std</span><span class="h-ist">Ist</span><span style="text-align:right">Summe</span><span></span></div>
+      <div class="rows">${posRows}</div>
+      <div class="addbtns"><button class="sm" data-act="addpos">+ Position</button></div>
+      ${job.fk.length? `<div class="row fk head" style="margin-top:12px"><span>Fremd-/Materialkosten</span><span>€</span><span></span></div><div class="rows">${fkRows}</div>`:""}
+      <div class="addbtns">
+        <button class="sm" data-act="addfk">+ Fremdkosten</button>
+        <label class="badge gray" style="display:inline-flex; align-items:center; gap:6px">Risikopuffer
+          <input data-field="puffer" type="number" min="0" step="5" value="${job.puffer||0}" style="width:46px; border:none; background:none; font:inherit; text-align:right"> %</label>
+      </div>
+      <div class="sfield-hint" style="margin:10px 0 0">${state.profil.ku?'Kleinunternehmer: alle Beträge ohne USt.':'Beträge netto · Brutto inkl. '+config.ust.satz+'% USt.'}</div>
+      <div class="jobtotals">
+        <div class="lines">
+          Arbeit <b>${eur0(t.arbeit)}</b> · ${fmtN1.format(t.stdSoll)}h ${istInfo}<br>
+          ${t.fremd>0?`Fremdkosten <b>${eur0(t.fremd)}</b> · `:""}Puffer <b>${eur0(t.puffer)}</b> · Netto <b>${eur0(t.netto)}</b>${state.profil.ku?"":` · USt <b>${eur0(t.ust)}</b>`}
+        </div>
+        <div class="gross">
+          <div class="n">${eur0(t.brutto)}</div>
+          <small>${state.profil.ku?`Angebotspreis · ohne USt`:`brutto inkl. ${config.ust.satz}% USt · netto ${eur0(t.netto)}`}</small>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+function makeWeddingSample(){
+  return { id:"j"+Date.now().toString(36), name:"Muster-Angebot: Hochzeit", satz:null, puffer:10, fk:[],
+    pos:[
+      {b:"Erstkontakt & Angebot", std:1, ist:0},
+      {b:"Kennenlernen / Vorgespräch", std:2, ist:0},
+      {b:"An- & Abfahrt", std:3, ist:0},
+      {b:"On-Location (Hochzeitstag)", std:10, ist:0},
+      {b:"Diverse Post (Backup, Orga, Kommunikation)", std:2, ist:0},
+      {b:"Culling (Bildauswahl)", std:4, ist:0},
+      {b:"Editing (Bearbeitung)", std:12, ist:0},
+      {b:"Lieferung (Galerie & Übergabe)", std:2, ist:0}
+    ]};
+}
+
+/* DOM-Helfer */
+function T(id,v){ const e=document.getElementById(id); if(e) e.textContent=v; }
+function W(id,frac){ const e=document.getElementById(id); if(e) e.style.flexBasis=(clamp(frac,0,1)*100)+"%"; }
+function V(id,v){ const e=document.getElementById(id); if(e) e.value=v; }
+function C(id,v){ const e=document.getElementById(id); if(e) e.checked=!!v; }
+function esc(s){ return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function renderAll(){ renderProfil(); renderSteuer(); renderStundensatz(); renderJobs(); save(); }
+
+/* =====================================================================
+   EVENTS / BINDING
+   ===================================================================== */
+const SLIDERS = [
+  ["p_zielMonat","p_zielMonat_s","profil","zielMonat"],
+  ["p_rueck","p_rueck_s","profil","ruecklagenMonat"],
+  ["p_risiko","p_risiko_s","profil","risikopuffer"],
+  ["a_urlaub","a_urlaub_s","profil","urlaub"],
+  ["a_krank","a_krank_s","profil","krank"],
+  ["a_atw","a_atw_s","profil","arbeitstageWoche"],
+  ["a_stdtag","a_stdtag_s","profil","stdtag"],
+  ["a_nichtfakt","a_nichtfakt_s","profil","nichtfakt"],
+  ["e_umsatz","e_umsatz_s","steuer","umsatz"]
+];
+function bindSliders(){
+  SLIDERS.forEach(([nid,rid,grp,key])=>{
+    const n=document.getElementById(nid), r=document.getElementById(rid);
+    const set=(v,src)=>{ const val=num(v); state[grp][key]=val; if(grp==="steuer"&&key==="umsatz") state.steuer.umsatzAuto=false; if(src!=='n'&&n) n.value=val; if(src!=='r'&&r) r.value=val; renderAll(); };
+    if(n) n.addEventListener("input", ()=>set(n.value,'n'));
+    if(r) r.addEventListener("input", ()=>set(r.value,'r'));
+  });
+  const ku=document.getElementById("p_ku"), neu=document.getElementById("p_neu");
+  ku.addEventListener("change", ()=>{ state.profil.ku=ku.checked; renderAll(); });
+  neu.addEventListener("change", ()=>{ state.profil.neu=neu.checked; renderAll(); });
+  ["marketing","equipment","software","miete","versberatung","sonstiges"].forEach(cat=>{
+    const el=document.getElementById("k_"+cat);
+    if(el) el.addEventListener("input", ()=>{ state.profil.kosten[cat]=num(el.value); renderAll(); });
+  });
+}
+function fillInputs(){
+  SLIDERS.forEach(([nid,rid,grp,key])=>{ const v=state[grp][key]; V(nid,v); V(rid,v); });
+  C("p_ku",state.profil.ku); C("p_neu",state.profil.neu);
+  ["marketing","equipment","software","miete","versberatung","sonstiges"].forEach(cat=>V("k_"+cat, state.profil.kosten[cat]));
+}
+
+/* Tabs */
+document.getElementById("tabs").addEventListener("click", e=>{
+  const b=e.target.closest("button[data-tab]"); if(!b) return;
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active", x===b));
+  ["profil","steuer","stundensatz","jobs"].forEach(t=>{
+    document.getElementById("tab-"+t).classList.toggle("hidden", t!==b.dataset.tab);
+  });
+});
+
+/* Jobs */
+const jc = document.getElementById("jobsContainer");
+jc.addEventListener("input", e=>{
+  const inp=e.target, card=inp.closest("[data-job]"); if(!card) return;
+  const job=state.jobs.find(j=>j.id===card.dataset.job); if(!job) return;
+  const f=inp.dataset.field, r=+inp.dataset.row;
+  if(f==="name") job.name=inp.value;
+  else if(f==="puffer") job.puffer=num(inp.value);
+  else if(f==="satz") job.satz = inp.value===''? null : num(inp.value);
+  else if(f==="pos.b") job.pos[r].b=inp.value;
+  else if(f==="pos.std") job.pos[r].std=num(inp.value);
+  else if(f==="pos.ist") job.pos[r].ist=num(inp.value);
+  else if(f==="fk.b") job.fk[r].b=inp.value;
+  else if(f==="fk.betrag") job.fk[r].betrag=num(inp.value);
+  updateJobTotals(card, job); save();
+});
+jc.addEventListener("click", e=>{
+  const btn=e.target.closest("button[data-act]"); if(!btn) return;
+  const card=btn.closest("[data-job]"); const job=state.jobs.find(j=>j.id===card.dataset.job); if(!job) return;
+  const act=btn.dataset.act, r=+btn.dataset.row;
+  if(act==="addpos") job.pos.push({b:"",std:0,ist:0});
+  else if(act==="delpos") job.pos.splice(r,1);
+  else if(act==="addfk") job.fk.push({b:"",betrag:0});
+  else if(act==="delfk") job.fk.splice(r,1);
+  else if(act==="resetsatz") job.satz=null;
+  else if(act==="deljob") state.jobs=state.jobs.filter(j=>j.id!==job.id);
+  renderJobs(); save();
+});
+function updateJobTotals(card, job){
+  const t=jobTotals(job);
+  card.querySelectorAll("[data-possum]").forEach(el=>{
+    const i=+el.dataset.possum; el.textContent=eur0(num(job.pos[i].std)*t.rate);
+  });
+  const jm=card.querySelector("[data-jrmode]"); if(jm) jm.textContent=job.satz!=null?'eigener Satz':'kalkuliert · folgt dem Profil';
+  const g=card.querySelector(".jobtotals .gross .n"); if(g) g.textContent=eur0(t.brutto);
+  const sm=card.querySelector(".jobtotals .gross small"); if(sm) sm.textContent=state.profil.ku?`Angebotspreis · ohne USt`:`brutto inkl. ${config.ust.satz}% USt · netto ${eur0(t.netto)}`;
+  const istInfo = t.stdIst>0 ? `· Ist <b>${fmtN1.format(t.stdIst)}h</b> (Δ ${fmtN1.format(t.stdIst-t.stdSoll)}h)` : "";
+  const ln=card.querySelector(".jobtotals .lines");
+  if(ln) ln.innerHTML=`Arbeit <b>${eur0(t.arbeit)}</b> · ${fmtN1.format(t.stdSoll)}h ${istInfo}<br>${t.fremd>0?`Fremdkosten <b>${eur0(t.fremd)}</b> · `:""}Puffer <b>${eur0(t.puffer)}</b> · Netto <b>${eur0(t.netto)}</b>${state.profil.ku?"":` · USt <b>${eur0(t.ust)}</b>`}`;
+}
+document.getElementById("btnAddJob").addEventListener("click", ()=>{
+  state.jobs.push({ id:"j"+Date.now().toString(36), name:"", satz:null,
+    pos:[{b:"",std:0,ist:0}], fk:[], puffer:10 });
+  renderJobs(); save();
+});
+document.getElementById("btnSample").addEventListener("click", ()=>{
+  state.jobs.push(makeWeddingSample()); renderJobs(); save();
+});
+
+/* Umsatz aus Ziel-Netto */
+document.getElementById("e_fromZiel").addEventListener("click", ()=>{
+  state.steuer.umsatzAuto = true; renderAll();
+});
+
+/* Backup-Menü */
+const menu=document.getElementById("backupMenu");
+document.getElementById("btnBackup").addEventListener("click", e=>{ e.stopPropagation(); menu.classList.toggle("show"); });
+document.addEventListener("click", ()=>menu.classList.remove("show"));
+document.getElementById("miExport").addEventListener("click", ()=>{
+  const data=JSON.stringify({ app:"epu-honorarrechner", version:1, exportiert:new Date().toISOString(), config, state }, null, 2);
+  const blob=new Blob([data],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="epu-rechner-backup.json"; a.click();
+  URL.revokeObjectURL(a.href);
+});
+document.getElementById("miImport").addEventListener("click", ()=>document.getElementById("fileImport").click());
+document.getElementById("fileImport").addEventListener("change", e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const d=JSON.parse(rd.result);
+      if(d.config) config=Object.assign(structuredClone(DEFAULT_CONFIG), d.config);
+      if(d.state){ Object.assign(state.profil,d.state.profil||{}); Object.assign(state.steuer,d.state.steuer||{}); state.jobs=Array.isArray(d.state.jobs)?d.state.jobs:[]; }
+      fillInputs(); renderAll();
+      alert("Backup importiert.");
+    }catch(err){ alert("Datei konnte nicht gelesen werden."); }
+    e.target.value="";
+  };
+  rd.readAsText(f);
+});
+document.getElementById("miReset").addEventListener("click", ()=>{
+  if(!confirm("Alle Eingaben zurücksetzen? (Steuersätze bleiben erhalten)")) return;
+  state=structuredClone(DEFAULT_STATE); fillInputs(); renderAll();
+});
+
+/* Settings */
+const dlg=document.getElementById("settingsDlg");
+document.getElementById("btnSettings").addEventListener("click", ()=>{ fillConfigInputs(); dlg.showModal(); });
+document.getElementById("dlgClose").addEventListener("click", ()=>dlg.close());
+function fillConfigInputs(){
+  T("cfgJahrBadge", config.jahr);
+  V("cfg_pv",config.svs.pv); V("cfg_kv",config.svs.kv); V("cfg_sv",config.svs.sv);
+  V("cfg_uv",config.svs.uvMonat); V("cfg_minbg",config.svs.minBgMonat); V("cfg_maxbg",config.svs.maxBgMonat);
+  V("cfg_ust",config.ust.satz); V("cfg_kugrenze",config.ku.grenze); V("cfg_kutol",config.ku.toleranz);
+  renderEstRows();
+}
+function renderEstRows(){
+  document.getElementById("estRows").innerHTML=config.estTarif.map((st,i)=>`
+    <div class="est-row">
+      <input data-est="bis" data-i="${i}" type="number" step="1" placeholder="darüber" value="${st.bis==null?'':st.bis}">
+      <input data-est="satz" data-i="${i}" type="number" step="0.5" value="${st.satz}">
+      <button class="del" data-estdel="${i}" title="Entfernen">×</button>
+    </div>`).join("");
+}
+document.getElementById("estRows").addEventListener("input", e=>{
+  const i=+e.target.dataset.i, k=e.target.dataset.est; if(isNaN(i)) return;
+  if(k==="bis") config.estTarif[i].bis = e.target.value===""?null:num(e.target.value);
+  if(k==="satz") config.estTarif[i].satz = num(e.target.value);
+});
+document.getElementById("estRows").addEventListener("click", e=>{
+  const b=e.target.closest("[data-estdel]"); if(!b) return;
+  config.estTarif.splice(+b.dataset.estdel,1); renderEstRows();
+});
+document.getElementById("estAdd").addEventListener("click", ()=>{ config.estTarif.push({bis:null,satz:0}); renderEstRows(); });
+document.getElementById("cfgSave").addEventListener("click", ()=>{
+  config.svs.pv=num(val("cfg_pv")); config.svs.kv=num(val("cfg_kv")); config.svs.sv=num(val("cfg_sv"));
+  config.svs.uvMonat=num(val("cfg_uv")); config.svs.minBgMonat=num(val("cfg_minbg")); config.svs.maxBgMonat=num(val("cfg_maxbg"));
+  config.ust.satz=num(val("cfg_ust")); config.ku.grenze=num(val("cfg_kugrenze")); config.ku.toleranz=num(val("cfg_kutol"));
+  dlg.close(); renderAll();
+});
+document.getElementById("cfgResetDefaults").addEventListener("click", ()=>{
+  if(!confirm("Steuersätze auf 2026-Standard zurücksetzen?")) return;
+  config=structuredClone(DEFAULT_CONFIG); fillConfigInputs(); renderAll();
+});
+const val=id=>document.getElementById(id).value;
+
+/* =====================================================================
+   INIT
+   ===================================================================== */
+const hadSaved = load();
+fillInputs();
+bindSliders();
+renderAll();
+// Beim ersten Start ein Muster-Angebot zeigen (lässt sich löschen)
+if(!hadSaved && state.jobs.length===0){
+  state.jobs.push(makeWeddingSample());
+  renderJobs(); save();
+}
+})();
+</script>
+</body>
+</html>
