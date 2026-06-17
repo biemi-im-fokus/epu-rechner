@@ -583,10 +583,10 @@ const clamp = (x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 /* =====================================================================
    RECHENKERN
    ===================================================================== */
-function calcSVS(gewinnVorSVS, neugruender){
+function calcSVS(gewinnVorSVS){
   const c = config.svs;
   const minJ = c.minBgMonat*12, maxJ = c.maxBgMonat*12;
-  const bg = neugruender ? minJ : clamp(gewinnVorSVS, minJ, maxJ);
+  const bg = clamp(gewinnVorSVS, minJ, maxJ);
   const pv = bg*c.pv/100, kv = bg*c.kv/100, sv = bg*c.sv/100, uv = c.uvMonat*12;
   return { bg, pv, kv, sv, uv, gesamt: pv+kv+sv+uv };
 }
@@ -600,9 +600,9 @@ function calcESt(einkommen){
   }
   return tax;
 }
-function engine(umsatzNetto, betriebskosten, neugruender){
+function engine(umsatzNetto, betriebskosten){
   const vorlGewinn = umsatzNetto - betriebskosten;
-  const svs = calcSVS(Math.max(0,vorlGewinn), neugruender);
+  const svs = calcSVS(Math.max(0,vorlGewinn));
   const nachSVS = vorlGewinn - svs.gesamt;
   const einkommen = Math.max(0, nachSVS);
   const est = calcESt(einkommen);
@@ -610,12 +610,12 @@ function engine(umsatzNetto, betriebskosten, neugruender){
   const belastung = umsatzNetto>0 ? (svs.gesamt+est)/umsatzNetto : 0;
   return { umsatzNetto, betriebskosten, vorlGewinn, svs, nachSVS, einkommen, est, netto, belastung };
 }
-function umsatzFuerNetto(zielNetto, betriebskosten, neugruender){
+function umsatzFuerNetto(zielNetto, betriebskosten){
   let lo=0, hi=betriebskosten + zielNetto*3 + 50000;
-  for(let i=0;i<12 && engine(hi,betriebskosten,neugruender).netto < zielNetto;i++) hi*=1.8;
+  for(let i=0;i<12 && engine(hi,betriebskosten).netto < zielNetto;i++) hi*=1.8;
   for(let i=0;i<60;i++){
     const mid=(lo+hi)/2;
-    if(engine(mid,betriebskosten,neugruender).netto < zielNetto) lo=mid; else hi=mid;
+    if(engine(mid,betriebskosten).netto < zielNetto) lo=mid; else hi=mid;
   }
   return hi;
 }
@@ -636,7 +636,7 @@ function renderProfil(){
   p.betriebskosten = sumKosten();
   p.zielNetto = num(p.zielMonat)*12;
   const fs = fakturierbareStunden(p);
-  const umsatz = umsatzFuerNetto(p.zielNetto, p.betriebskosten, p.neu);
+  const umsatz = umsatzFuerNetto(p.zielNetto, p.betriebskosten);
   const steuerAnteil = umsatz - p.zielNetto - p.betriebskosten;
   const mindestSatz = fs.fakt>0 ? umsatz/fs.fakt : 0;
   const puffer = num(p.risikopuffer);
@@ -667,7 +667,7 @@ function renderProfil(){
 
 function renderSteuer(){
   const p = state.profil, s = state.steuer;
-  const r = engine(s.umsatz, p.betriebskosten, p.neu);
+  const r = engine(s.umsatz, p.betriebskosten);
   T("e_nettoJahr", eur0(r.netto));
   T("e_nettoMonat", eur0(r.netto/12));
   T("e_belastung", pct1(r.belastung));
@@ -691,11 +691,19 @@ function renderSteuer(){
   T("o_nachsvs", eur0(r.nachSVS));
   T("o_est", "−"+eur0(r.est));
   T("o_netto", eur0(r.netto));
-  let note = "Beitragsgrundlage ≈ vorläufiger Gewinn (vereinfachte Schätzung).";
-  if(p.neu) note = "Neugründer: erste 3 Jahre vorläufig von der Mindest-Beitragsgrundlage ("+eur0(config.svs.minBgMonat*12)+"/Jahr) — die SVS bemisst später nach. Plane Nachzahlungen ein.";
-  else if(r.vorlGewinn >= config.svs.maxBgMonat*12) note = "Gewinn über der Höchst-Beitragsgrundlage ("+eur0(config.svs.maxBgMonat*12)+"/Jahr) — SVS gedeckelt.";
-  else if(r.vorlGewinn>0 && r.vorlGewinn <= config.svs.minBgMonat*12) note = "Gewinn unter der Mindest-Beitragsgrundlage — SVS wird vom Mindestbetrag berechnet.";
-  T("o_note", note);
+  const noteEl = document.getElementById("o_note");
+  if(p.neu){
+    const svsVorl = calcSVS(0).gesamt;        // Mindestbeitrag = was vorläufig vorgeschrieben wird
+    const rueck = Math.max(0, r.svs.gesamt - svsVorl);
+    noteEl.className = "note warn";
+    noteEl.innerHTML = "<b>Neugründer – erste 3 Jahre:</b> Vorläufig vorgeschrieben wird nur der Mindestbeitrag (~"+eur0(svsVorl)+"/Jahr). Tatsächlich fällig ist die SVS auf deinen echten Gewinn (~"+eur0(r.svs.gesamt)+"/Jahr, oben gerechnet) → <b>~"+eur0(rueck)+"/Jahr zurücklegen</b>. Die Nachbemessung schreibt die SVS erst nach dem Steuerbescheid vor — meist 1–3 Jahre später und oft <b>für mehrere Jahre gesammelt</b>.";
+  } else {
+    noteEl.className = "note info";
+    let note = "Beitragsgrundlage ≈ vorläufiger Gewinn (vereinfachte Schätzung).";
+    if(r.vorlGewinn >= config.svs.maxBgMonat*12) note = "Gewinn über der Höchst-Beitragsgrundlage ("+eur0(config.svs.maxBgMonat*12)+"/Jahr) — SVS gedeckelt.";
+    else if(r.vorlGewinn>0 && r.vorlGewinn <= config.svs.minBgMonat*12) note = "Gewinn unter der Mindest-Beitragsgrundlage — SVS wird vom Mindestbetrag berechnet.";
+    noteEl.textContent = note;
+  }
   renderUSt(s.umsatz);
 }
 
