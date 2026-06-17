@@ -260,7 +260,6 @@
   <nav class="tabs" id="tabs">
     <button data-tab="profil" class="active">Profil</button>
     <button data-tab="steuer">Steuer &amp; SVS</button>
-    <button data-tab="stundensatz">Stundensatz</button>
     <button data-tab="jobs">Job-Kalkulator</button>
   </nav>
 
@@ -277,13 +276,6 @@
             <div class="sfield-head"><label>Gewünschtes Monats-Netto-Einkommen</label>
               <div class="sfield-val"><input id="p_zielMonat" type="number" min="0" step="50" inputmode="decimal"><span class="u">€</span></div></div>
             <input id="p_zielMonat_s" type="range" min="0" max="6000" step="50">
-          </div>
-
-          <div class="sfield">
-            <div class="sfield-head"><label>Rücklagen / Monat <span style="font-weight:400; color:var(--muted)">netto, zusätzlich</span></label>
-              <div class="sfield-val"><input id="p_rueck" type="number" min="0" step="50" inputmode="decimal"><span class="u">€</span></div></div>
-            <input id="p_rueck_s" type="range" min="0" max="3000" step="50">
-            <div class="sfield-hint">Zusätzlich ansparen — z. B. Notgroschen, Investitionen, Pension</div>
             <div class="derived-umsatz"><span>nötiger Jahresumsatz</span><b id="p_jahresumsatz">–</b><span class="du-net">netto</span></div>
           </div>
 
@@ -351,12 +343,27 @@
           </div>
           <div class="note gold" id="sum_satz_note">–</div>
           <table class="bd" style="margin-top:6px">
-            <tr><td>Netto-Einkommen / Jahr</td><td class="num" id="sum_ziel">–</td></tr>
-            <tr><td>+ Rücklagen / Jahr</td><td class="num" id="sum_rueck">–</td></tr>
+            <tr><td>Ziel-Nettoeinkommen</td><td class="num" id="sum_ziel">–</td></tr>
+            <tr class="sub"><td>entspricht / Monat</td><td class="num" id="sum_ziel_m">–</td></tr>
             <tr><td>+ geschätzt SVS &amp; Steuer</td><td class="num" id="sum_steuer">–</td></tr>
             <tr><td>+ Betriebskosten</td><td class="num" id="sum_kosten">–</td></tr>
             <tr class="total"><td>= nötiger Umsatz / Jahr <span style="font-weight:400; color:var(--muted)">netto</span></td><td class="num" id="sum_umsatz">–</td></tr>
           </table>
+          <details class="kosten" style="margin-top:14px; border-top:1px solid var(--line-2); padding-top:13px">
+            <summary><span class="kl">Fakturierbare Stunden – Herleitung</span></summary>
+            <table class="bd" style="margin-top:8px">
+              <tr><td>Arbeitstage / Woche</td><td class="num" id="s_atw">–</td></tr>
+              <tr><td>× Wochen / Jahr</td><td class="num">≈ 52,1</td></tr>
+              <tr><td>= Arbeitstage brutto</td><td class="num" id="s_brutto">–</td></tr>
+              <tr class="minus"><td>− Feiertage (AT, autom.)</td><td class="num" id="s_fei">–</td></tr>
+              <tr class="minus"><td>− Urlaub</td><td class="num" id="s_url">–</td></tr>
+              <tr class="minus"><td>− Krank / Puffer</td><td class="num" id="s_kra">–</td></tr>
+              <tr><td>= Arbeitstage netto</td><td class="num" id="s_tage">–</td></tr>
+              <tr><td>× produktive Std/Tag</td><td class="num" id="s_std">–</td></tr>
+              <tr class="minus"><td>− nicht fakturierbar</td><td class="num" id="s_nf">–</td></tr>
+              <tr class="total"><td>= fakturierbar / Jahr</td><td class="num" id="s_fakt">–</td></tr>
+            </table>
+          </details>
         </div>
       </div>
     </div>
@@ -432,50 +439,6 @@
     </div>
   </section>
 
-  <!-- ============ STUNDENSATZ ============ -->
-  <section id="tab-stundensatz" class="hidden">
-    <div class="cols">
-      <div>
-        <div class="hero">
-          <div class="eyebrow light">Kalkulator. Stundensatz · netto · verrechenbar</div>
-          <div class="big" id="s_satz">–</div>
-          <div class="submonth" id="s_satzBrutto">–</div>
-          <div class="herometa" id="s_meta">–</div>
-        </div>
-        <div class="card">
-          <div class="eyebrow">Herleitung</div>
-          <h2>Wie er zustande kommt</h2>
-          <table class="bd" style="margin-top:8px">
-            <tr><td>Netto-Einkommen / Jahr</td><td class="num" id="s_ziel">–</td></tr>
-            <tr><td>+ Rücklagen / Jahr</td><td class="num" id="s_rueck">–</td></tr>
-            <tr><td>+ geschätzt SVS &amp; Steuer</td><td class="num" id="s_steuer">–</td></tr>
-            <tr><td>+ Betriebskosten</td><td class="num" id="s_kosten">–</td></tr>
-            <tr class="total"><td>= Erforderlicher Umsatz / Jahr <span style="font-weight:400; color:var(--muted)">netto</span></td><td class="num" id="s_umsatz">–</td></tr>
-          </table>
-          <div class="note gold">So viel musst du <b>je verrechenbarer Stunde</b> fakturieren, um Kosten, SVS, Steuer &amp; Zieleinkommen zu decken. Marktüblich kannst du darüber liegen — Annahmen änderst du im Reiter <b>Profil</b>.</div>
-        </div>
-      </div>
-      <div>
-        <div class="card">
-          <div class="eyebrow">Realität</div>
-          <h2>Fakturierbare Stunden</h2>
-          <p class="hint">Der häufigste Kalkulationsfehler: zu viele Stunden als verrechenbar annehmen.</p>
-          <table class="bd">
-            <tr><td>Arbeitstage / Woche</td><td class="num" id="s_atw">–</td></tr>
-            <tr><td>× Wochen / Jahr</td><td class="num">≈ 52,1</td></tr>
-            <tr><td>= Arbeitstage brutto</td><td class="num" id="s_brutto">–</td></tr>
-            <tr class="minus"><td>− Feiertage (AT, autom.)</td><td class="num" id="s_fei">–</td></tr>
-            <tr class="minus"><td>− Urlaub</td><td class="num" id="s_url">–</td></tr>
-            <tr class="minus"><td>− Krank / Puffer</td><td class="num" id="s_kra">–</td></tr>
-            <tr><td>= Arbeitstage netto</td><td class="num" id="s_tage">–</td></tr>
-            <tr><td>× produktive Std/Tag</td><td class="num" id="s_std">–</td></tr>
-            <tr class="minus"><td>− nicht fakturierbar</td><td class="num" id="s_nf">–</td></tr>
-            <tr class="total"><td>= fakturierbar / Jahr</td><td class="num" id="s_fakt">–</td></tr>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <!-- ============ JOB-KALKULATOR ============ -->
   <section id="tab-jobs" class="hidden">
@@ -566,7 +529,7 @@ const DEFAULT_CONFIG = {
 };
 
 const DEFAULT_STATE = {
-  profil: { zielMonat:3000, ruecklagenMonat:0, betriebskosten:15000, ku:false, neu:false, risikopuffer:12,
+  profil: { zielMonat:3000, betriebskosten:15000, ku:false, neu:false, risikopuffer:12,
             kosten:{ marketing:1500, equipment:3000, software:1500, miete:0, versberatung:3000, sonstiges:3500 },
             urlaub:25, krank:10, arbeitstageWoche:5, stdtag:8, nichtfakt:50 },
   steuer: { umsatz:50000, umsatzAuto:true },
@@ -671,7 +634,7 @@ function sumKosten(){ const k=state.profil.kosten||{}; return num(k.marketing)+n
 function renderProfil(){
   const p = state.profil;
   p.betriebskosten = sumKosten();
-  p.zielNetto = (num(p.zielMonat)+num(p.ruecklagenMonat))*12;
+  p.zielNetto = num(p.zielMonat)*12;
   const fs = fakturierbareStunden(p);
   const umsatz = umsatzFuerNetto(p.zielNetto, p.betriebskosten, p.neu);
   const steuerAnteil = umsatz - p.zielNetto - p.betriebskosten;
@@ -688,14 +651,18 @@ function renderProfil(){
       ? "Mindestsatz <b>"+eur0(mindestSatz)+"</b> + "+puffer+" % Risikopuffer = <b>"+eur0(satz)+" netto</b> je verrechenbarer Stunde "
       : "Kalkulatorischer <b>Mindestsatz "+eur0(satz)+" netto</b> je verrechenbarer Stunde ")
     + ustTeil + ". Nicht-fakturierbare Zeit ist eingerechnet; am Markt kannst du darüber liegen.";
-  T("sum_ziel", eur0(num(p.zielMonat)*12));
-  T("sum_rueck", eur0(num(p.ruecklagenMonat)*12));
+  T("sum_ziel", eur0(p.zielNetto));
+  T("sum_ziel_m", eur0(p.zielNetto/12));
   T("sum_steuer", eur0(steuerAnteil));
   T("sum_kosten", eur0(p.betriebskosten));
   T("sum_umsatz", eur0(umsatz));
   T("p_jahresumsatz", eur0(umsatz));
   T("k_total", eur0(p.betriebskosten));
   T("k_total_m", "≈ "+eur0(p.betriebskosten/12)+" / Monat · ohne SVS & ESt");
+  T("s_atw", fmtN1.format(p.arbeitstageWoche)); T("s_brutto", fmtN1.format(fs.jahresArbeitstage));
+  T("s_fei", "−"+fs.feiertage); T("s_url","−"+p.urlaub); T("s_kra","−"+p.krank);
+  T("s_tage", fmtN1.format(fs.tage)); T("s_std", "×"+fmtN1.format(p.stdtag));
+  T("s_nf", "−"+p.nichtfakt+" %"); T("s_fakt", fmtN1.format(fs.fakt)+" h");
 }
 
 function renderSteuer(){
@@ -759,33 +726,6 @@ function renderUSt(umsatz){
   }
 }
 
-function renderStundensatz(){
-  const p = state.profil;
-  const fs = fakturierbareStunden(p);
-  const umsatz = state.computedUmsatz ?? umsatzFuerNetto(p.zielNetto, p.betriebskosten, p.neu);
-  const mindestSatz = fs.fakt>0 ? umsatz/fs.fakt : 0;
-  const puffer = num(p.risikopuffer);
-  const satz = mindestSatz*(1+puffer/100);
-  const steuerAnteil = umsatz - p.zielNetto - p.betriebskosten;
-  T("s_satz", eur0(satz)+" /h");
-  document.getElementById("s_meta").innerHTML = puffer>0
-    ? "Enthält <b>Mindestsatz "+eur0(mindestSatz)+"</b> + "+puffer+" % Risikopuffer. Nicht-fakturierbare Zeit ist eingerechnet."
-    : "Mindestsatz je verrechenbarer Stunde. Nicht-fakturierbare Zeit ist eingerechnet.";
-  document.getElementById("s_satzBrutto").innerHTML = p.ku
-    ? "Kleinunternehmer: netto = brutto (keine USt)."
-    : "netto · inkl. "+config.ust.satz+"% USt: <b>"+eur0(satz*(1+config.ust.satz/100))+" /h</b> brutto";
-  T("s_ziel", eur0(num(p.zielMonat)*12));
-  T("s_rueck", eur0(num(p.ruecklagenMonat)*12));
-  T("s_steuer", eur0(steuerAnteil));
-  T("s_kosten", eur0(p.betriebskosten));
-  T("s_umsatz", eur0(umsatz));
-  T("s_atw", fmtN1.format(p.arbeitstageWoche)); T("s_brutto", fmtN1.format(fs.jahresArbeitstage));
-  T("s_fei", "−"+fs.feiertage); T("s_url","−"+p.urlaub); T("s_kra","−"+p.krank);
-  T("s_tage", fmtN1.format(fs.tage));
-  T("s_std", "×"+fmtN1.format(p.stdtag));
-  T("s_nf", "−"+p.nichtfakt+" %");
-  T("s_fakt", fmtN1.format(fs.fakt)+" h");
-}
 
 /* ---------- Job-Kalkulator ---------- */
 function jobRate(job){ return job.satz!=null ? num(job.satz) : Math.round(state.computedSatz||0); }
@@ -865,12 +805,12 @@ function makeWeddingSample(){
     pos:[
       {b:"Erstkontakt & Angebot", std:1, ist:0},
       {b:"Kennenlernen / Vorgespräch", std:2, ist:0},
-      {b:"An- & Abfahrt", std:3, ist:0},
-      {b:"On-Location (Hochzeitstag)", std:10, ist:0},
-      {b:"Diverse Post (Backup, Orga, Kommunikation)", std:2, ist:0},
-      {b:"Culling (Bildauswahl)", std:4, ist:0},
-      {b:"Editing (Bearbeitung)", std:12, ist:0},
-      {b:"Lieferung (Galerie & Übergabe)", std:2, ist:0}
+      {b:"An- & Abfahrt", std:1.5, ist:0},
+      {b:"On-Location (Hochzeitstag)", std:8, ist:0},
+      {b:"Diverse Post (Backup, Orga, Kommunikation)", std:1, ist:0},
+      {b:"Culling (Bildauswahl)", std:3, ist:0},
+      {b:"Editing (Bearbeitung)", std:8, ist:0},
+      {b:"Lieferung (Galerie & Übergabe)", std:1, ist:0}
     ]};
 }
 
@@ -881,14 +821,13 @@ function V(id,v){ const e=document.getElementById(id); if(e) e.value=v; }
 function C(id,v){ const e=document.getElementById(id); if(e) e.checked=!!v; }
 function esc(s){ return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
-function renderAll(){ renderProfil(); renderSteuer(); renderStundensatz(); renderJobs(); save(); }
+function renderAll(){ renderProfil(); renderSteuer(); renderJobs(); save(); }
 
 /* =====================================================================
    EVENTS / BINDING
    ===================================================================== */
 const SLIDERS = [
   ["p_zielMonat","p_zielMonat_s","profil","zielMonat"],
-  ["p_rueck","p_rueck_s","profil","ruecklagenMonat"],
   ["p_risiko","p_risiko_s","profil","risikopuffer"],
   ["a_urlaub","a_urlaub_s","profil","urlaub"],
   ["a_krank","a_krank_s","profil","krank"],
@@ -922,7 +861,7 @@ function fillInputs(){
 document.getElementById("tabs").addEventListener("click", e=>{
   const b=e.target.closest("button[data-tab]"); if(!b) return;
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active", x===b));
-  ["profil","steuer","stundensatz","jobs"].forEach(t=>{
+  ["profil","steuer","jobs"].forEach(t=>{
     document.getElementById("tab-"+t).classList.toggle("hidden", t!==b.dataset.tab);
   });
 });
